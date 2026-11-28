@@ -99,7 +99,7 @@ function buildTools(){
   sep();
   add('zw','zoomwin','확대창',()=>toggleZw());add('layers','layers','레이어',()=>popLayers(TOOLBTN.layers));add('ai','ai','AI',()=>openAI());add('rec','mic','받아쓰기 기록',()=>toggleRec());add('srch','search','검색',()=>openSearch());
   const sp=document.createElement('span');sp.className='sp';t.appendChild(sp);
-  add('finger','finger','손가락 필기 켜기/끄기',()=>{S.finger=!S.finger;saveSet();updateUI();toast(S.finger?'손가락으로도 필기':'손가락은 이동·확대, 펜/마우스로 필기');});
+  add('finger','finger','손가락 필기 켜기/끄기',()=>{S.finger=!S.finger;saveSet();updateUI();toast(S.finger?'손가락으로도 필기':'손가락은 이동·확대·좌우 스와이프로 페이지 넘기기, 펜/마우스로 필기');});
   add('zout','minus','축소',()=>zoomBy(1/1.2));const zl=document.createElement('span');zl.id='zl';zl.onclick=()=>{fit();redraw();updateUI();};t.appendChild(zl);add('zin','plus','확대',()=>zoomBy(1.2));
   add('bm','bookmark','이 페이지 즐겨찾기',()=>{page().bm=!page().bm;toast(page().bm?'페이지를 즐겨찾기에 추가':'즐겨찾기 해제');changed();});
   add('addp','addpage','페이지 추가',()=>addPage());add('split','split','화면 분할',()=>toggleSplit());
