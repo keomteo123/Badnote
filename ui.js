@@ -1,5 +1,5 @@
 /* =====================================================================
-   배드노트 ui.js — 툴바 / 보관함 / 탭·분할 / 요소 / 링크 / 내보내기
+   Badnotes ui.js — 툴바 / 보관함 / 탭·분할 / 요소 / 링크 / 내보내기
    ===================================================================== */
 const docMap={},unlocked=new Set();let tabs=[],libTab='docs',libFolder=null,popAnchor=null,uBtn=null,rBtn=null,navDirty=false;
 const TOOLBTN={};
@@ -365,14 +365,14 @@ function makePdf(pgs){
   return new Blob(parts,{type:'application/pdf'});
 }
 async function exportBackup(d){
-  const blob=new Blob([JSON.stringify(d)],{type:'application/json'});if(await saveFile(safeName(d.title)+'.badnote.json',blob))toast('백업 파일을 저장했어요');
+  const blob=new Blob([JSON.stringify(d)],{type:'application/json'});if(await saveFile(safeName(d.title)+'.badnotes.json',blob))toast('백업 파일을 저장했어요');
 }
 async function exportAll(){
   const all=(await DB.all()).filter(d=>d.type!=='element').map(d=>docMap[d.id]||d);
   if(!all.length){toast('백업할 노트가 없어요');return false;}
   toast('전체 백업 만드는 중…',3000);
   const day=new Date().toISOString().slice(0,10),blob=new Blob([JSON.stringify({badnote:2,docs:all})],{type:'application/json'});
-  if(await saveFile('배드노트-전체백업-'+day+'.json',blob)){S.lastBackup=Date.now();saveSet();toast('전체 백업을 저장했어요 ('+all.length+'개)');return true;}
+  if(await saveFile('Badnotes-전체백업-'+day+'.json',blob)){S.lastBackup=Date.now();saveSet();toast('전체 백업을 저장했어요 ('+all.length+'개)');return true;}
   return false;
 }
 $('fBak').onchange=async e=>{
