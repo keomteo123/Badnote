@@ -226,18 +226,32 @@ function rdp(pts,eps){
   if(mx>eps){const l=rdp(pts.slice(0,ix+1),eps),r=rdp(pts.slice(ix),eps);return l.slice(0,-1).concat(r);}
   return[a,b];
 }
+function bezFit(pts,L,a,b){ // 열린 획을 2차 베지어 곡선 하나로 근사
+  let acc=0,m=pts[0];for(let i=1;i<pts.length;i++){const d=dist(pts[i-1],pts[i]);if(acc+d>=L/2){const t=(L/2-acc)/(d||1);m=[pts[i-1][0]+(pts[i][0]-pts[i-1][0])*t,pts[i-1][1]+(pts[i][1]-pts[i-1][1])*t];break;}acc+=d;}
+  const c=[2*m[0]-.5*(a[0]+b[0]),2*m[1]-.5*(a[1]+b[1])],out=[];
+  for(let i=0;i<=40;i++){const t=i/40,u=1-t;out.push([u*u*a[0]+2*u*t*c[0]+t*t*b[0],u*u*a[1]+2*u*t*c[1]+t*t*b[1]]);}
+  let sum=0,mx=0;for(const q of pts){let md=1e9;for(const o of out){const d=Math.hypot(q[0]-o[0],q[1]-o[1]);if(d<md)md=d;}sum+=md;if(md>mx)mx=md;}
+  return{out,mean:sum/pts.length,max:mx};
+}
 function recognize(p){
   const pts=p.map(q=>[q[0],q[1]]);if(pts.length<6)return null;
   let len=0;for(let i=1;i<pts.length;i++)len+=dist(pts[i-1],pts[i]);if(len<24)return null;
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const q of pts){x0=Math.min(x0,q[0]);y0=Math.min(y0,q[1]);x1=Math.max(x1,q[0]);y1=Math.max(y1,q[1]);}
   const bw=x1-x0,bh=y1-y0,diag=Math.hypot(bw,bh),a=pts[0],b=pts[pts.length-1];
   const closed=dist(a,b)<Math.max(14,len*.2);
-  if(!closed){let md=0;for(const q of pts)md=Math.max(md,dseg(q[0],q[1],a,b));return md<Math.max(5,dist(a,b)*.07)?{kind:'line',a,b}:null;}
+  if(!closed){
+    let md=0;for(const q of pts)md=Math.max(md,dseg(q[0],q[1],a,b));
+    if(md<Math.max(5,dist(a,b)*.07))return{kind:'line',a,b};
+    if(dist(a,b)>len*.45){const f=bezFit(pts,len,a,b);if(f.mean<len*.035&&f.max<len*.09)return{kind:'curve',pts:f.out};}
+    return null;
+  }
+  const cx=(x0+x1)/2,cy=(y0+y1)/2,rx=bw/2||1,ry=bh/2||1;let err=0;for(const q of pts)err+=Math.abs(Math.hypot((q[0]-cx)/rx,(q[1]-cy)/ry)-1);err/=pts.length;
+  const ell=()=>{const ar=bw/(bh||1);if(ar>.85&&ar<1.18){const r=(bw+bh)/4;return{kind:'ell',circle:true,c:[cx,cy],a:[cx-r,cy-r],b:[cx+r,cy+r]};}return{kind:'ell',a:[x0,y0],b:[x1,y1]};};
+  if(err<.1)return ell();   // 확실히 둥근 것은 먼저 원/타원으로
   let v=rdp(pts,Math.max(7,diag*.07));if(v.length>2&&dist(v[0],v[v.length-1])<Math.max(14,len*.2))v=v.slice(0,-1);
   if(v.length===3)return{kind:'poly',pts:v};
   if(v.length===4){const cs=[[x0,y0],[x1,y0],[x1,y1],[x0,y1]];let e=0;for(const c of cs){e+=Math.min(...v.map(q=>dist(q,c)));}return e/4<diag*.16?{kind:'rect',a:[x0,y0],b:[x1,y1]}:{kind:'poly',pts:v};}
-  const cx=(x0+x1)/2,cy=(y0+y1)/2,rx=bw/2||1,ry=bh/2||1;let err=0;for(const q of pts)err+=Math.abs(Math.hypot((q[0]-cx)/rx,(q[1]-cy)/ry)-1);
-  return err/pts.length<.2?{kind:'ell',a:[x0,y0],b:[x1,y1]}:null;
+  return err<.2?ell():null;
 }
 function isScribble(p){
   if(p.length<14)return false;
@@ -566,8 +580,9 @@ function onDown(e,cv,pane,map,isZ){
 function scheduleHold(){
   clearTimeout(holdT);if(!S.snapShape||S.pen==='hi'||!act||act.type!=='draw')return;
   holdT=setTimeout(()=>{if(!act||act.type!=='draw'||!cur||act.snapped)return;const r=recognize(cur.p);if(!r)return;
+    if(r.kind==='curve'){cur={...cur,p:r.pts.map(q=>[q[0],q[1],.55])};act.snapped=true;act.snapK='curve';redraw();if(navigator.vibrate)navigator.vibrate(8);return;}
     let it;if(r.kind==='poly')it={id:uid(),k:'sh',s:'poly',closed:true,pts:r.pts};else it={id:uid(),k:'sh',s:r.kind,a:r.a,b:r.b};
-    cur={...it,c:cur.c,w:Math.max(2,cur.w),fill:S.fill,ly:curLayer};act.snapped=true;redraw();if(navigator.vibrate)navigator.vibrate(8);},620);
+    cur={...it,c:cur.c,w:Math.max(2,cur.w),fill:S.fill,ly:curLayer};act.snapped=true;act.snapK=r.kind==='ell'&&r.circle?'circle':r.kind;act.cen=r.c;redraw();if(navigator.vibrate)navigator.vibrate(8);},620);
 }
 function onMove(e){
   if(touches.has(e.pointerId))touches.set(e.pointerId,[e.clientX,e.clientY]);
@@ -581,7 +596,11 @@ function onMove(e){
   for(const ev of list){
     const[x,y]=map(ev),pr=e.pointerType==='pen'?(ev.pressure||.5):.55;
     switch(act.type){
-      case 'draw':{if(act.snapped)break;const l=cur.p[cur.p.length-1];if(Math.hypot(x-l[0],y-l[1])>=.6/z){cur.p.push([x,y,pr]);if(Math.hypot(x-l[0],y-l[1])>2.5/z)scheduleHold();}break;}
+      case 'draw':{if(act.snapped){ // 반듯해진 뒤 계속 끌면 크기·길이 조절
+        if(act.snapK==='line'){let bx=x,by=y;const a0=cur.a,ang=Math.atan2(by-a0[1],bx-a0[0]),st=Math.PI/12,sn=Math.round(ang/st)*st;if(Math.abs(ang-sn)<.05){const d=Math.hypot(bx-a0[0],by-a0[1]);bx=a0[0]+d*Math.cos(sn);by=a0[1]+d*Math.sin(sn);}cur.b=[bx,by];}
+        else if(act.snapK==='circle'&&act.cen){const r=Math.max(4,Math.hypot(x-act.cen[0],y-act.cen[1]));cur.a=[act.cen[0]-r,act.cen[1]-r];cur.b=[act.cen[0]+r,act.cen[1]+r];}
+        break;}
+      const l=cur.p[cur.p.length-1];if(Math.hypot(x-l[0],y-l[1])>=.6/z){cur.p.push([x,y,pr]);if(Math.hypot(x-l[0],y-l[1])>2.5/z)scheduleHold();}break;}
       case 'erase':eraseAt(x,y,act);break;
       case 'shape':{cur=Object.assign(shapeItem(S.shape,cur._a,[x,y]),{id:cur.id,_a:cur._a});break;}
       case 'tape':cur.b=[x,y];break;
