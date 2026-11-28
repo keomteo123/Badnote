@@ -1,20 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4d8dff"/><stop offset="1" stop-color="#6a45e0"/></linearGradient></defs>
-  <rect width="512" height="512" rx="112" fill="url(#g)"/>
-  <g transform="rotate(-6 256 256)">
-    <rect x="124" y="92" width="268" height="332" rx="26" fill="#fff"/>
-    <path d="M392 92v0" />
-    <g fill="#1f4079"><rect x="100" y="132" width="52" height="16" rx="8"/><rect x="100" y="196" width="52" height="16" rx="8"/><rect x="100" y="260" width="52" height="16" rx="8"/><rect x="100" y="324" width="52" height="16" rx="8"/><rect x="100" y="388" width="52" height="16" rx="8"/></g>
-    <g stroke="#d6def0" stroke-width="6" stroke-linecap="round"><path d="M176 152h174M176 372h174"/></g>
-    <g fill="#1f2a44"><circle cx="230" cy="232" r="14"/><circle cx="318" cy="232" r="14"/></g>
-    <path d="M222 326q52-62 104 0" fill="none" stroke="#e5484d" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect width="512" height="512" rx="112" fill="#5b6cf0"/>
+  <rect x="116" y="96" width="260" height="320" rx="40" fill="#fff" transform="rotate(-6 246 256)"/>
+  <g transform="rotate(-6 246 256)" fill="#1b2340">
+    <circle cx="208" cy="218" r="16"/><circle cx="296" cy="218" r="16"/>
   </g>
-  <g transform="translate(380 388) rotate(40)">
-    <rect x="-20" y="-96" width="40" height="112" rx="4" fill="#ffc83d"/>
-    <rect x="-20" y="-96" width="12" height="112" fill="#f0a91e"/>
-    <polygon points="-20,16 20,16 0,64" fill="#f3d3a6"/>
-    <polygon points="-7,44 7,44 0,64" fill="#2a2f3a"/>
-    <rect x="-20" y="-110" width="40" height="18" fill="#c5ccd8"/>
-    <rect x="-20" y="-138" width="40" height="30" rx="10" fill="#ff8fa3"/>
+  <path d="M196 322q54-58 108 0" fill="none" stroke="#1b2340" stroke-width="22" stroke-linecap="round" transform="rotate(-6 246 256)"/>
+  <g transform="translate(388 376) rotate(40)" fill="#1b2340" stroke="#5b6cf0" stroke-width="10" stroke-linejoin="round">
+    <path d="M-20 -128h40a8 8 0 018 8v136l-28 52-28-52v-136a8 8 0 018-8z"/>
   </g>
 </svg>
