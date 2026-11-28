@@ -564,15 +564,28 @@ $('nDocs').onclick=()=>{libTab='docs';renderLib();};$('nFav').onclick=()=>{libTa
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('로드 실패'));document.head.appendChild(s);});}
 $('fPdf').onchange=async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
+  let lock=null;
   try{
     toast('PDF 엔진 불러오는 중…',6000);const Bs='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
     if(!window.pdfjsLib){await loadScript(Bs+'pdf.min.js');await loadScript(Bs+'pdf.worker.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc=Bs+'pdf.worker.min.js';}
-    const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise,n=Math.min(pdf.numPages,150),d=newDoc({title:f.name.replace(/\.pdf$/i,''),cover:Math.floor(Math.random()*COVERS.length),parent:libFolder});d.pages=[];
-    for(let i=1;i<=n;i++){toast(`PDF 변환 중 ${i}/${n}`,4000);const pg=await pdf.getPage(i),v1=pg.getViewport({scale:1}),vp=pg.getViewport({scale:1300/v1.width});
-      const cv=document.createElement('canvas');cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;
-      const aid=uid();d.assets[aid]=cv.toDataURL('image/jpeg',.82);d.pages.push({id:uid(),w:840,h:Math.round(840*v1.height/v1.width),tpl:'blank',items:[],bg:aid});}
-    await DB.put(d);toast('가져오기 완료');openDoc(d);
+    try{if(navigator.wakeLock)lock=await navigator.wakeLock.request('screen');}catch(_){}   // 변환 중 화면 꺼짐 방지
+    const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise,n=Math.min(pdf.numPages,300),d=newDoc({title:f.name.replace(/\.pdf$/i,''),cover:Math.floor(Math.random()*COVERS.length),parent:libFolder});d.pages=[];
+    let opened=false,fail=0;
+    for(let i=1;i<=n;i++){
+      try{const pg=await pdf.getPage(i),v1=pg.getViewport({scale:1}),vp=pg.getViewport({scale:1000/v1.width});
+        const cv=document.createElement('canvas');cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;
+        const aid=uid();d.assets[aid]=cv.toDataURL('image/jpeg',.78);d.pages.push({id:uid(),w:840,h:Math.round(840*v1.height/v1.width),tpl:'blank',items:[],bg:aid});cv.width=cv.height=0;pg.cleanup();}
+      catch(er){fail++;d.pages.push({id:uid(),w:840,h:1188,tpl:'blank',items:[],bg:null});}
+      d.updated=Date.now();
+      if(i===2||i===n){await DB.put(d);if(!opened){opened=true;await openDoc(d);}}       // 앞 2쪽이 되면 바로 열기
+      else if(i%12===0)await DB.put(d);                                                   // 중간 저장 (끊겨도 여기까지는 남음)
+      if(opened){toast(i<n?`나머지 변환 중 ${i}/${n} — 지금 보셔도 돼요`:'PDF 변환 완료'+(fail?` (${fail}쪽 실패)`:''),i<n?3000:2500);if(P)withPane(P,()=>{if(doc===d){updateUI();}});}
+      else toast(`PDF 변환 중 ${i}/${n}`,4000);
+      await new Promise(r=>setTimeout(r,0));                                                // 화면이 멈추지 않게 양보
+    }
+    if(n<pdf.numPages)toast(`앞 ${n}쪽만 가져왔어요 (전체 ${pdf.numPages}쪽)`,4000);
   }catch(err){toast('PDF를 불러오지 못했어요 ('+(err&&err.message||err)+')',4000);}
+  finally{try{lock&&lock.release();}catch(_){}}
 };
 
 /* ---------- 시작 ---------- */

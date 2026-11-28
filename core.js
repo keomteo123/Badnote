@@ -415,7 +415,9 @@ function loadDocInPane(p,d){
 }
 function stashDocUI(){if(doc){uiState[doc.id]={pi,cam:{...cam},undoS,redoS};}}
 function goPage(i){
-  commitText();const n=doc.pages.length;pi=clamp(i,0,n-1);sel=[];lasso=null;cur=null;fit();redraw();
+  commitText();const n=doc.pages.length,z0=cam&&cam.z,wasInf=page()&&page().inf;pi=clamp(i,0,n-1);sel=[];lasso=null;cur=null;fit();
+  {const p=page();if(z0&&!p.inf&&!wasInf&&Math.abs(z0-cam.z)>.001){const z=clamp(z0,minZoom(),8);cam.z=z;cam.x=(P.vw-p.w*z)/2;cam.y=Math.min(70,P.vh*.1);}}
+  redraw();
   if(typeof updateUI==='function'){updateUI();buildThumbs();positionSbar();}
 }
 function addPage(){
