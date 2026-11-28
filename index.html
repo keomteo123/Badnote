@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>배드노트</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="lib">
+  <aside id="lside">
+    <div class="logo">배드<b>노트</b></div>
+    <button class="nav on" id="nDocs"></button>
+    <button class="nav" id="nFav"></button>
+    <div class="sync" id="syncInfo"></div>
+  </aside>
+  <section id="lmain">
+    <div class="lhead" id="lhead"></div>
+    <h1 id="ltitle">문서</h1>
+    <div class="crumbs" id="crumbs"></div>
+    <div id="lgrid"></div>
+    <div id="lempty" hidden></div>
+  </section>
+</div>
+
+<div id="ed" hidden>
+  <div id="top"><div id="tabs"></div><div id="tools"></div></div>
+  <div id="main">
+    <div id="side" hidden></div>
+    <div id="panes"></div>
+    <div id="sub"></div>
+    <div id="sheet" hidden></div>
+  </div>
+</div>
+
+<div id="sbar" hidden></div>
+<div id="pop" hidden></div>
+<div id="modal" hidden></div>
+<div id="toast"></div>
+<input type="file" id="fImg" accept="image/*" hidden>
+<input type="file" id="fTpl" accept="image/*" hidden>
+<input type="file" id="fPdf" accept="application/pdf" hidden>
+<input type="file" id="fBak" accept=".json,application/json" hidden>
+
+<script src="core.js"></script>
+<script src="ui.js"></script>
+<script src="extra.js"></script>
+</body>
+</html>
