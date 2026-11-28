@@ -576,7 +576,7 @@ $('fPdf').onchange=async e=>{
 };
 
 /* ---------- 시작 ---------- */
-async function initApp(){
+async function initApp(){if(innerWidth<760){const l=$('lside');if(l)l.classList.add('hide');}
   buildLibHead();
   await DB.open();
   if(!DB.db)setTimeout(()=>toast('이 환경에서는 저장이 유지되지 않을 수 있어요',3500),900);

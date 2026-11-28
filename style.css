@@ -146,4 +146,7 @@ input[type=range]{width:90px;flex:none}
 textarea.ti{position:absolute;border:1.5px solid #6c8cff;background:#fff0;resize:none;outline:none;padding:0;margin:0;overflow:hidden;line-height:1.3;white-space:pre;-webkit-user-select:text;user-select:text;z-index:4;transform-origin:0 0}
 .bubble{position:absolute;z-index:6;background:#fff;color:#111;border-radius:12px;padding:10px 12px;max-width:280px;font-size:14px;box-shadow:0 6px 20px #0008}
 .ticon{display:inline-flex;vertical-align:middle}
-@media (max-width:760px){#lside{position:absolute;z-index:5;height:100%}#side{width:96px}#sub{top:112px}}
+@media (max-width:760px){#lq{width:130px}#lmain{padding:12px 14px 60px}#lside{box-shadow:0 0 30px #000c}#lside{position:absolute;z-index:5;height:100%}#side{width:96px}#sub{top:112px}}
+
+#tools,#sub{scrollbar-width:none}#tools::-webkit-scrollbar,#sub::-webkit-scrollbar{display:none}
+#sub{flex-wrap:nowrap}#sub>*{flex:none}

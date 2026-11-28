@@ -2,7 +2,6 @@
    배드노트 extra.js — 텍스트 문서 / 플래너 / AI / 받아쓰기 / 동기화 / 공동 작업
    ===================================================================== */
 let DICT=null,SAMPLE=null,aiLast='';
-let recState=null;
 async function initCaps(){
   try{if(window.claude&&window.claude.use){
     window.claude.use('dictation').then(d=>{DICT=d;if(d)wireDictation(d);}).catch(()=>{});
