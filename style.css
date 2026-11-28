@@ -9,7 +9,7 @@ button{cursor:pointer}
 #lib{position:fixed;inset:0;display:flex}
 #lside{width:250px;background:var(--dk);padding:14px 12px;flex:none;transition:margin .2s;overflow:auto}
 #lside.hide{margin-left:-250px}
-.logo{font-size:22px;font-weight:800;letter-spacing:-1px;padding:6px 10px 16px}
+.logo{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:800;letter-spacing:-1px;padding:6px 10px 16px}
 .logo b{color:var(--pri)}
 .nav{display:flex;gap:12px;align-items:center;width:100%;padding:12px 14px;border:0;border-radius:14px;background:none;font-size:16px;text-align:left}
 .nav.on{background:#ffffff1f}
@@ -150,3 +150,4 @@ textarea.ti{position:absolute;border:1.5px solid #6c8cff;background:#fff0;resize
 
 #tools,#sub{scrollbar-width:none}#tools::-webkit-scrollbar,#sub::-webkit-scrollbar{display:none}
 #sub{flex-wrap:nowrap}#sub>*{flex:none}
+.logo img{width:36px;height:36px;border-radius:9px}
