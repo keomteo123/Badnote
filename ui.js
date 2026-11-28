@@ -330,7 +330,13 @@ function popExport(anchor){
 }
 async function saveFile(name,blob){
   let dl=null;try{if(window.claude&&window.claude.use)dl=await window.claude.use('downloads');}catch(e){}
-  if(!dl){toast('이 환경에서는 파일 저장을 사용할 수 없어요');return false;}
+  if(!dl){ // 아티팩트 밖(GitHub Pages·홈 화면 앱): 공유 시트 → 일반 다운로드 순서로 시도
+    try{const file=new File([blob],name,{type:blob.type||'application/octet-stream'});
+      if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});return true;}}
+    catch(e){if(e&&e.name==='AbortError')return false;}
+    try{const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);return true;}
+    catch(e){toast('파일 저장에 실패했어요');return false;}
+  }
   try{await dl.save({filename:name,data:blob});return true;}catch(e){toast('저장이 취소되었거나 실패했어요');return false;}
 }
 const safeName=s=>(s||'노트').replace(/[\\/:*?"<>|]/g,'_').slice(0,40);
@@ -361,10 +367,36 @@ function makePdf(pgs){
 async function exportBackup(d){
   const blob=new Blob([JSON.stringify(d)],{type:'application/json'});if(await saveFile(safeName(d.title)+'.badnote.json',blob))toast('백업 파일을 저장했어요');
 }
+async function exportAll(){
+  const all=(await DB.all()).filter(d=>d.type!=='element').map(d=>docMap[d.id]||d);
+  if(!all.length){toast('백업할 노트가 없어요');return false;}
+  toast('전체 백업 만드는 중…',3000);
+  const day=new Date().toISOString().slice(0,10),blob=new Blob([JSON.stringify({badnote:2,docs:all})],{type:'application/json'});
+  if(await saveFile('배드노트-전체백업-'+day+'.json',blob)){S.lastBackup=Date.now();saveSet();toast('전체 백업을 저장했어요 ('+all.length+'개)');return true;}
+  return false;
+}
 $('fBak').onchange=async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
-  try{const d=JSON.parse(await f.text());if(!d||!d.pages||!d.id)throw 0;const ex=(await DB.all()).find(x=>x.id===d.id);if(ex)d.id=uid();d.parent=libFolder;d.updated=Date.now();ensureDoc(d);await DB.put(d);toast('백업을 불러왔어요');renderLib();}catch(err){toast('올바른 백업 파일이 아니에요');}
+  try{const j=JSON.parse(await f.text());let n=0;
+    if(j&&Array.isArray(j.docs)){ // 전체 백업: 같은 노트는 더 최근 것만 남김
+      const have=await DB.all();
+      for(const d of j.docs){if(!d||!d.id||!d.pages&&d.type!=='tx'&&d.type!=='folder')continue;const ex=have.find(x=>x.id===d.id);if(ex&&(ex.updated||0)>=(d.updated||0))continue;ensureDoc(d);await DB.put(d);if(docMap[d.id])Object.assign(docMap[d.id],d);n++;}
+      toast(n+'개 노트를 복원했어요');}
+    else{const d=j;if(!d||!d.pages||!d.id)throw 0;const ex=(await DB.all()).find(x=>x.id===d.id);if(ex)d.id=uid();d.parent=libFolder;d.updated=Date.now();ensureDoc(d);await DB.put(d);toast('백업을 불러왔어요');}
+    renderLib();}
+  catch(err){toast('올바른 백업 파일이 아니에요',3000);}
 };
+// 주 1회 백업 알림
+async function backupNudge(){
+  try{const docs=(await DB.all()).filter(d=>d.type!=='element'&&(d.type==='tx'?d.html:d.pages&&d.pages.some(p=>p.items.length||p.bg)));
+    if(!docs.length)return;
+    if(!S.lastBackup){S.lastBackup=Date.now();saveSet();return;}
+    if(Date.now()-S.lastBackup<7*864e5)return;
+    const b=modal('<h3>백업할 시간이에요</h3><p style="opacity:.75;line-height:1.6;font-size:14px;margin:6px 0 14px">노트는 이 브라우저 안에만 저장돼요. 일주일에 한 번 전체 백업을 파일 앱에 저장해 두면 안전해요.</p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="pill" id="bl">나중에</button><button class="pill pri" id="bn">지금 백업</button></div>');
+    b.querySelector('#bl').onclick=()=>{S.lastBackup=Date.now()-5*864e5;saveSet();closeModal();};
+    b.querySelector('#bn').onclick=async()=>{closeModal();await exportAll();};
+  }catch(e){}
+}
 
 /* ---------- 노트 열기 / 탭 / 분할 ---------- */
 async function openDoc(d){
@@ -542,7 +574,7 @@ function buildLibHead(){
   const q=document.createElement('input');q.id='lq';q.placeholder='검색 (제목·글·인식된 손글씨)';q.oninput=()=>{clearTimeout(q.t);q.t=setTimeout(renderLib,250);};h.appendChild(q);
   const nw=document.createElement('button');nw.className='pill pri';nw.innerHTML=ic('plus',18)+'새로 만들기';nw.onclick=()=>popup(nw,el=>{
     menuItem(el,'notebook','노트 · 화이트보드 · 문서 · 플래너',()=>askNew());menuItem(el,'folderplus','새 폴더',async()=>{const n=await askText('폴더 이름','새 폴더','만들기');if(n){await DB.put({id:uid(),type:'folder',title:n,color:Math.floor(Math.random()*COVERS.length),parent:libFolder,created:Date.now(),updated:Date.now()});renderLib();}});
-    menuItem(el,'doc','PDF 가져오기(문제집·교재)',()=>$('fPdf').click());menuItem(el,'upload','백업 파일 불러오기',()=>$('fBak').click());});h.appendChild(nw);
+    menuItem(el,'doc','PDF 가져오기(문제집·교재)',()=>$('fPdf').click());menuItem(el,'upload','전체 백업 저장',()=>exportAll());menuItem(el,'upload','백업 파일 불러오기',()=>$('fBak').click());});h.appendChild(nw);
 }
 function askNew(){
   let type='nb',cv=0,land=false;
@@ -595,4 +627,6 @@ async function initApp(){if(innerWidth<760){const l=$('lside');if(l)l.classList.
   if(!DB.db)setTimeout(()=>toast('이 환경에서는 저장이 유지되지 않을 수 있어요',3500),900);
   if(!(await DB.all()).filter(d=>d.type!=='element').length){const d=newDoc({title:'내 첫 노트',cover:0,tpl:'lines'});await DB.put(d);}
   renderLib();if(typeof initCloud==='function')initCloud();
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(_){}
+  setTimeout(backupNudge,2500);
 }
